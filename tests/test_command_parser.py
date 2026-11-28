@@ -48,11 +48,12 @@ class ParseCommandTest(unittest.TestCase):
         self.assertEqual(res.source_files, [norm(self.cwd, "../src/a.cpp")])
 
     def test_msvc_flags(self):
+        # "C:\inc" is absolute on Windows only; elsewhere it is a relative path, joined to the cwd.
         res = parse_command(r'cl.exe /nologo /TP /IC:\inc /I "C:\other dir" /external:I C:\ext '
                             r'-imsvc C:\sdk /FoCMakeFiles\a.obj /c C:\src\a.cpp', self.cwd)
-        self.assertEqual(res.include_paths, [norm(r"C:\inc"), norm(r"C:\other dir"),
-                                             norm(r"C:\ext"), norm(r"C:\sdk")])
-        self.assertEqual(res.source_files, [norm(r"C:\src\a.cpp")])
+        self.assertEqual(res.include_paths, [norm(self.cwd, r"C:\inc"), norm(self.cwd, r"C:\other dir"),
+                                             norm(self.cwd, r"C:\ext"), norm(self.cwd, r"C:\sdk")])
+        self.assertEqual(res.source_files, [norm(self.cwd, r"C:\src\a.cpp")])
 
     def test_slash_flags_ignored_for_gcc(self):
         res = parse_command("gcc -c /Images/a.c", self.cwd)

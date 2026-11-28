@@ -84,12 +84,18 @@ class ShortenPathTest(unittest.TestCase):
         self.assertEqual(shorten_path(r"C:\src\inc", 46), r"C:\src\inc")
 
     def test_long_paths_keep_the_end(self):
+        short = shorten_path("/usr/local/very/long/path/to/some/include/dir", 25)
+        self.assertTrue(short.startswith("/…/"))
+        self.assertTrue(short.endswith("/include/dir"))
+        self.assertLessEqual(len(short), 25)
+
+    @unittest.skipUnless(os.name == "nt", "drive letters only exist on Windows")
+    def test_long_windows_paths_keep_the_drive(self):
         path = r"C:\Users\someone\Documents\GitHub\project\examples\demo\include"
         short = shorten_path(path, 30)
         self.assertTrue(short.startswith("C:\…\\"))
         self.assertTrue(short.endswith(r"demo\include"))
         self.assertLessEqual(len(short), 30)
-        self.assertTrue(shorten_path("/usr/local/very/long/path/to/some/include/dir", 25).startswith("/…/"))
 
 
 if __name__ == "__main__":

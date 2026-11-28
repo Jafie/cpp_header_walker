@@ -29,6 +29,8 @@ jobs:
           - { os: windows-latest, python-version: "3.14" }
           - { os: macos-latest, python-version: "3.10" }
           - { os: macos-latest, python-version: "3.14" }
+    env:
+      PYTHONIOENCODING: utf-8  # test output may contain non-ASCII characters (Windows console code page)
 
     steps:
       - uses: actions/checkout@v5
@@ -43,10 +45,31 @@ jobs:
         if: runner.os == 'Linux'
         run: command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
 
-      - name: Run unit tests (Linux, under Xvfb so the Tk widget tests run)
-        if: runner.os == 'Linux'
-        run: xvfb-run -a python -m unittest discover -s tests -t . -v
-
       - name: Run unit tests
-        if: runner.os != 'Linux'
-        run: python -m unittest discover -s tests -t . -v
+        shell: bash  # also on Windows; GitHub runs it with "-eo pipefail", so a failure is not hidden by tee
+        run: |
+          display=""
+          if [ "$RUNNER_OS" = "Linux" ]; then display="xvfb-run -a"; fi  # so the Tk widget tests run
+          $display python -m unittest discover -s tests -t . -v 2>&1 | tee test-output.txt
+
+      # Turns each failing test into an annotation (shown on the run summary and on pull requests),
+      # so failures can be read without opening the logs.
+      - name: Annotate failed tests
+        if: failure()
+        shell: bash
+        run: |
+          python - <<'EOF'
+          import os, re
+          out = open("test-output.txt", encoding="utf-8", errors="replace").read()
+          rule = "\n" + "-" * 70 + "\n"
+          esc = lambda s: s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          for block in re.split(r"^=+\n", out, flags=re.M)[1:]:
+              head, _, body = block.partition(rule)
+              body = body.split(rule)[0].strip()
+              props = ["title=" + esc(head.strip()).replace(":", "%3A").replace(",", "%2C")]
+              where = re.findall(r'File "([^"]*[\\/]tests[\\/][^"]+)", line (\d+)', body)
+              if where:
+                  path = os.path.relpath(where[-1][0]).replace(os.sep, "/")
+                  props[:0] = [f"file={path}", f"line={where[-1][1]}"]
+              print(f"::error {','.join(props)}::{esc(body[-4000:])}")
+          EOF
