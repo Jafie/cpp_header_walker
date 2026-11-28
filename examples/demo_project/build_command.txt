@@ -1,0 +1,3 @@
+C:\PROGRA~1\MICROS~1\2022\COMMUN~1\VC\Tools\MSVC\1440~1.338\bin\Hostx64\x64\cl.exe  /nologo /TP -DWIN32 -D_WINDOWS -DUSE_SSL -IC:\path\to\examples\demo_project\include /external:I C:\path\to\third_party /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD /showIncludes /FoCMakeFiles\demo.dir\src\main.cpp.obj /FdCMakeFiles\demo.dir\ /FS -c C:\path\to\examples\demo_project\src\main.cpp
+
+/usr/bin/c++ -I../include -isystem /usr/local/include -DUSE_SSL -DNDEBUG -O2 -std=c++17 -o CMakeFiles/demo.dir/src/main.cpp.o -c ../src/main.cpp
